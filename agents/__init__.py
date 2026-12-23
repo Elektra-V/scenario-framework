@@ -1,2 +1,2 @@
-"""Agent implementations for recipe testing."""
+"""Agent implementations for the Scenario tests."""
 

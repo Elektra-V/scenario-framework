@@ -1,46 +1,57 @@
-# Scenario tests for a recipe agent
+# Scenario tests for two agents
 
-I built this to test a small recipe-suggestion agent end to end.
-Prompt-based agents tend to regress quietly: you tweak the system
-prompt, and suddenly the agent asks five follow-up questions, or
-forgets the ingredients list, and nothing obvious breaks until a
-real user notices. Scenario (from LangWatch) lets me describe the
-behaviour I care about and have a model judge whether a simulated
-conversation actually met it.
+I built this to test small prompt-based agents end to end, and it now
+holds two of them. The first is the original recipe agent, a behavioural
+demo: it should give a vegetarian recipe without interrogating the user.
+The second is an evidence-grounded agent for weather and climate ML
+questions, which retrieves from a tiny local corpus and cites what it
+used. The two suites sit next to each other but test different things.
 
-So this repo is mostly a test harness around one deliberately
-simple agent. The agent is supposed to give a vegetarian recipe
-quickly, with ingredients and steps, and not interrogate the user
-first.
+## Two suites
 
-## How the test works
+The recipe agent tests (`tests/test_recipe_scenario.py`) are about
+behaviour: does the agent produce ingredients, steps, and no meat, and
+does it ask at most one follow-up question. The judge watches a simulated
+conversation and checks a list of criteria.
 
-Each test in `tests/test_recipe_scenario.py` sets up three roles:
+The evidence agent tests (`tests/test_evidence_agent.py`) are about
+grounding. The agent retrieves a few passages, answers with `[S#]`
+citations, and abstains when nothing relevant comes back. There is a
+closed-book baseline that answers the same questions from memory, so I
+can tell whether citations come from retrieval or from the model making
+things up.
 
-- a user simulator, given a short situation such as "it's Saturday
-  evening, I'm hungry and tired, and I don't want to order food"
-- the recipe agent under test
-- a judge, given a list of criteria
+## Why deterministic checks alongside the judge
 
-The simulator and the agent talk for up to a few turns. Afterwards
-the judge checks the criteria: at most two follow-up questions, a
-recipe was actually generated, it has ingredients and step-by-step
-instructions, and nothing in it is meat or other animal products.
-There are five tests covering follow-ups, a specific cuisine,
-dietary restrictions, and a time constraint, all sharing the same
-basic criteria.
+A language-model judge is good at "does this answer make sense" and
+awful at "is this citation real". It will happily wave through a
+confident `[S7]` that points at nothing. So each evidence scenario runs
+the judge first, then runs plain functions from `eval/checks.py` over the
+agent's actual text: parse the `[S#]` tokens, check each one exists in
+the corpus, and detect abstention. Those checks are deterministic, free,
+and run offline. The judge covers the open-ended behaviour; the checks
+pin down the parts that need to be exact.
+
+## The corpus
+
+`data/passages.json` holds twelve short passages about ML for weather and
+climate: data-driven forecasting benchmarks (WeatherBench and
+WeatherBench 2), global forecast models (FourCastNet, Pangu-Weather,
+GraphCast, FengWu), foundation models (ClimaX, Prithvi WxC), precipitation
+nowcasting (MetNet and MetNet-2), and downscaling (DeepSD and
+hard-constrained downscaling). Each passage is a two-to-three sentence
+summary I wrote in my own words, with the source arXiv id. It is a small,
+curated set, not a real knowledge base.
 
 ## Quick start
 
 You need Python 3.11+ and [uv](https://github.com/astral-sh/uv).
-`setup.sh` installs uv if you don't have it, installs the
-dependencies, and copies `.env.example` to `.env`.
 
 ```
 ./setup.sh
 ```
 
-Or do it manually:
+Or manually:
 
 ```
 cp .env.example .env
@@ -48,60 +59,77 @@ cp .env.example .env
 uv sync
 ```
 
-Then run the tests:
+## Running the tests
+
+The offline tests (retrieval and checks) need no key and no network:
 
 ```
-uv run pytest
+uv run pytest -m "not scenario"
 ```
 
-A couple of other things you can run:
+The scenario tests make real model calls and cost money. Run them with a
+key set in `.env`:
 
 ```
-uv run python run_scenario.py   # one scenario, with printed output
-uv run python list_models.py    # models your key can see
+uv run pytest -m scenario
 ```
 
-## Files
+Or run everything at once with `uv run pytest`.
+
+## Comparing the two agents
+
+The eval runner sends the same eight questions through the grounded agent
+and the closed-book baseline, then prints citation validity, abstention
+rate, and the share of answers with a citation:
 
 ```
-agents/recipe_agent.py        the agent under test
-tests/test_recipe_scenario.py the Scenario tests
-run_scenario.py               run one scenario outside pytest, for debugging
-list_models.py                list models available to your key
-main.py                       placeholder entry point from uv init
-setup.sh                      installs uv and the dependencies
-pyproject.toml                dependencies and pytest config
-.env.example                  config template, copy to .env
+uv run python eval/run_eval.py
 ```
+
+This also needs `OPENAI_API_KEY` and makes real calls.
 
 ## Configuration
 
 Everything is read from the environment or a `.env` file:
 
-- `OPENAI_API_KEY` - required. Your key.
-- `OPENAI_BASE_URL` - optional. Defaults to the OpenAI API. Set it
-  if you want to use another OpenAI-compatible endpoint.
+- `OPENAI_API_KEY` - required for the scenario tests and the eval runner.
+- `OPENAI_BASE_URL` - optional. Defaults to the OpenAI API; set it to use
+  another OpenAI-compatible endpoint.
 - `AGENT_MODEL` - optional, default `gpt-4o-mini`. The agent under test.
 - `USER_SIMULATOR_MODEL` - optional, default `gpt-4o-mini`.
-- `JUDGE_MODEL` - optional, default `gpt-4o`. I used a stronger model
-  for the judge because the judging is the part that needs to be right.
-- `LANGWATCH_API_KEY` and `LANGWATCH_ENDPOINT` - optional. If you set
-  a LangWatch key, Scenario sends the simulated runs there so you can
-  look at the transcripts. Without it the tests just run locally and
-  the LangWatch logging is switched off.
+- `JUDGE_MODEL` - optional, default `gpt-4o`. I use a stronger model here
+  because the judging is the part that needs to be right.
+- `LANGWATCH_API_KEY` and `LANGWATCH_ENDPOINT` - optional. With a key set,
+  Scenario sends runs to LangWatch for later review; without one, runs stay
+  local and the logging is switched off.
 
-## A note on cost
+## Files
 
-The tests need a real API key and they do make real calls: three
-models talking to each other for a few turns per test. It's cheap,
-a few cents at the default models, but it isn't free and it won't
-run offline. If you only want to check that everything imports and
-collects properly, `uv run pytest --collect-only` does that without
-calling anything.
+```
+agents/recipe_agent.py        the original recipe agent (unchanged)
+agents/evidence_agent.py      grounded agent with retrieval and citations
+agents/closed_book_agent.py   baseline that answers without retrieval
+eval/retrieve.py              lexical retrieval over the corpus
+eval/checks.py                citation parsing, validity, abstention
+eval/run_eval.py              grounded-vs-closed-book comparison runner
+data/passages.json            the weather/climate passage corpus
+tests/test_recipe_scenario.py the recipe behavioural scenarios
+tests/test_evidence_agent.py  the evidence scenarios with post-checks
+tests/test_retrieve.py        offline retrieval tests
+tests/test_checks.py          offline check tests
+run_scenario.py               run one recipe scenario outside pytest
+list_models.py                list models available to your key
+```
 
-## Things I might do next
+## Limitations
 
-The criteria are currently the same five lines in every test, which
-is fine for now but a bit repetitive. I'd also like a test where the
-user changes their mind mid-conversation, since that's where agents
-tend to cop out and just repeat the first recipe.
+The corpus is tiny and hand-picked, so the grounded agent can only speak
+about a narrow slice of weather and climate ML. The retrieval is plain
+lexical token overlap, a stand-in for real embeddings or a vector index;
+it will miss paraphrases and pick up false matches on shared words. The
+language-model judge is non-deterministic, so a scenario can pass one run
+and fail the next even when nothing changed. And the closed-book baseline
+is only meaningful relative to this corpus: its "no citations" property
+is enforced by a system prompt, which a model can still ignore. The
+deterministic checks keep the citation claims honest, but they do not
+make the underlying answers correct.
