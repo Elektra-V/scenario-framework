@@ -1,0 +1,74 @@
+[
+  {
+    "id": "S1",
+    "title": "WeatherBench: A benchmark dataset for data-driven weather forecasting",
+    "source": "arXiv:2002.00469",
+    "text": "Introduced a standard benchmark for medium-range, data-driven weather forecasting. It supplies a regridded ERA5 dataset, baseline models, and a shared set of evaluation metrics so different learned forecasting methods can be compared on equal footing."
+  },
+  {
+    "id": "S2",
+    "title": "WeatherBench 2: A benchmark for the next generation of data-driven global weather models",
+    "source": "arXiv:2308.15560",
+    "text": "A follow-up benchmark that raises the bar for global, data-driven weather models. It adds probabilistic forecast evaluation, station observations, and direct comparison against operational numerical weather prediction."
+  },
+  {
+    "id": "S3",
+    "title": "FourCastNet: A Global Data-driven High-resolution Weather Model using Adaptive Fourier Neural Operators",
+    "source": "arXiv:2202.11214",
+    "text": "A global weather model built on the adaptive Fourier neural operator that produces forecasts at 0.25 degree resolution. It runs orders of magnitude faster than traditional models, which makes it practical to generate very large forecast ensembles."
+  },
+  {
+    "id": "S4",
+    "title": "Pangu-Weather: A 3D High-Resolution Model for Fast and Accurate Global Weather Forecast",
+    "source": "arXiv:2211.02556",
+    "text": "A deep network with a 3D Earth-specific transformer design for global weather forecasting. It reports accuracy competitive with operational numerical weather prediction while running much faster than those systems."
+  },
+  {
+    "id": "S5",
+    "title": "GraphCast: Learning skillful medium-range global weather forecasting",
+    "source": "arXiv:2212.12794",
+    "text": "A graph neural network trained on decades of reanalysis data that predicts many surface and atmospheric variables on a global grid. It outperforms a leading operational forecasting system on most of the evaluated variables for lead times up to ten days."
+  },
+  {
+    "id": "S6",
+    "title": "ClimaX: A foundation model for weather and climate",
+    "source": "arXiv:2301.10343",
+    "text": "A general-purpose model pretrained across many weather and climate datasets, then fine-tuned for specific tasks such as forecasting and downscaling. The aim is one shared backbone that transfers across a wide range of climate problems."
+  },
+  {
+    "id": "S7",
+    "title": "Prithvi WxC: Foundation Model for Weather and Climate",
+    "source": "arXiv:2409.13598",
+    "text": "A large foundation model for weather and climate trained on a broad reanalysis dataset. It is meant to be adapted to downstream tasks such as forecasting and downscaling, and can be fine-tuned at different resolutions and scales."
+  },
+  {
+    "id": "S8",
+    "title": "Skillful Twelve Hour Precipitation Forecasts using Large Context Neural Networks",
+    "source": "arXiv:2111.07470",
+    "text": "A neural model that nowcasts precipitation up to twelve hours ahead from radar and satellite inputs. It matches or exceeds operational physics-based nowcasting methods while running considerably faster."
+  },
+  {
+    "id": "S9",
+    "title": "FengWu: Pushing the Skillful Global Medium-range Weather Forecast beyond 10 Days Lead",
+    "source": "arXiv:2304.02948",
+    "text": "A global medium-range forecasting model designed to keep skill beyond a ten-day lead time. It combines several models and tasks, and reports deterministic skill that matches or beats a top operational model at long lead times."
+  },
+  {
+    "id": "S10",
+    "title": "MetNet: A Neural Weather Model for Precipitation Forecasting",
+    "source": "arXiv:2003.12140",
+    "text": "An earlier neural network for precipitation forecasting that works from radar and satellite imagery. It produces probabilistic short-term precipitation forecasts that beat standard optical-flow baselines."
+  },
+  {
+    "id": "S11",
+    "title": "DeepSD: Generating High Resolution Climate Change Projections through Single Image Super-Resolution",
+    "source": "arXiv:1703.03126",
+    "text": "Uses stacked super-resolution convolutional networks to downscale coarse climate model output to finer spatial resolutions. It applies statistical downscaling to turn coarse general circulation model fields into higher-resolution climate projections."
+  },
+  {
+    "id": "S12",
+    "title": "Hard-Constrained Deep Learning for Climate Downscaling",
+    "source": "arXiv:2208.05424",
+    "text": "A downscaling method that enforces physical constraints during training so the learned map stays consistent with known physics. It turns coarse climate data into higher-resolution fields while keeping the result physically plausible."
+  }
+]
