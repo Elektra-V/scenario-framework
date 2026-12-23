@@ -21,6 +21,44 @@ closed-book baseline that answers the same questions from memory, so I
 can tell whether citations come from retrieval or from the model making
 things up.
 
+## How it works
+
+Here is the shape of it. A question goes in and both agents answer it.
+My grounded agent retrieves a few passages from the corpus and cites
+them as `[S#]`, or abstains when retrieval comes back empty. The
+closed-book baseline answers from memory and cites nothing. Both answers
+then go through the deterministic checks and the judge, which decide
+pass or fail together.
+
+```mermaid
+flowchart TD
+    Q[question] --> EA[EvidenceAgent]
+    Q --> CB[ClosedBookAgent baseline]
+
+    C[(corpus passages)] --> R[lexical retrieval]
+    R --> EA
+
+    EA --> A["answer with [S#] citations<br/>or abstain"]
+    CB --> B["answer from memory<br/>no retrieval"]
+
+    A --> CH["deterministic checks<br/>citation validity, abstention"]
+    B --> CH
+
+    CH --> J[LLM judge]
+    J --> V[pass / fail]
+```
+
+The deterministic checks are a short pipeline over the answer text:
+
+```mermaid
+flowchart TD
+    A[agent answer text] --> E["extract [S#] citations"]
+    A --> D[detect abstention]
+    E --> V[validate ids against corpus]
+    V --> R[verdict]
+    D --> R
+```
+
 ## Why deterministic checks alongside the judge
 
 A language-model judge is good at "does this answer make sense" and
